@@ -1,0 +1,4 @@
+interface:
+  display_name: "Word Comment Author"
+  short_description: "Fix Word comment author names."
+  default_prompt: "Set Microsoft Word comments and tracked changes to use a chosen local author name, and explain how to revert."
