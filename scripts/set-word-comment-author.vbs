@@ -1,11 +1,12 @@
 Option Explicit
 
-Dim args, modeCheck, modeFollowSignin, authorName, initials
+Dim args, modeCheck, modeFollowSignin, modeRestoreAccount, authorName, initials
 Dim wordApp, createdNew, shell
 
 Set args = WScript.Arguments
 modeCheck = False
 modeFollowSignin = False
+modeRestoreAccount = False
 authorName = "Guo Ning"
 initials = "GN"
 
@@ -14,12 +15,16 @@ If args.Count > 0 Then
     modeCheck = True
   ElseIf LCase(args(0)) = "--follow-signin" Then
     modeFollowSignin = True
+  ElseIf LCase(args(0)) = "--restore-account" Then
+    modeRestoreAccount = True
+    If args.Count > 1 Then authorName = args(1)
+    If args.Count > 2 Then initials = args(2)
   Else
     authorName = args(0)
   End If
 End If
 
-If args.Count > 1 Then
+If args.Count > 1 And Not modeRestoreAccount Then
   initials = args(1)
 End If
 
@@ -55,7 +60,11 @@ End If
 
 wordApp.UserName = authorName
 wordApp.UserInitials = initials
-wordApp.Options.UseLocalUserInfo = True
+If modeRestoreAccount Then
+  wordApp.Options.UseLocalUserInfo = False
+Else
+  wordApp.Options.UseLocalUserInfo = True
+End If
 
 Set shell = CreateObject("WScript.Shell")
 On Error Resume Next
@@ -65,8 +74,13 @@ shell.RegWrite "HKCU\Software\Microsoft\Office\16.0\Common\UserInfo\UserName", a
 shell.RegWrite "HKCU\Software\Microsoft\Office\16.0\Common\UserInfo\UserInitials", initials, "REG_SZ"
 shell.RegWrite "HKCU\Software\Microsoft\Office\16.0\Word\Options\UserName", authorName, "REG_SZ"
 shell.RegWrite "HKCU\Software\Microsoft\Office\16.0\Word\Options\UserInitials", initials, "REG_SZ"
+shell.RegDelete "HKCU\Software\Policies\Microsoft\Office\Common\UserInfo\uselocal"
 
-WScript.Echo "OK: Word comment author set to " & authorName & " / " & initials & " and UseLocalUserInfo=True."
+If modeRestoreAccount Then
+  WScript.Echo "OK: Word local author values restored to " & authorName & " / " & initials & " and UseLocalUserInfo=False."
+Else
+  WScript.Echo "OK: Word comment author set to " & authorName & " / " & initials & " and UseLocalUserInfo=True."
+End If
 
 If createdNew Then
   wordApp.Quit
